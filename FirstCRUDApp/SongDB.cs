@@ -32,7 +32,7 @@ public static class SongDB
         SqlDataReader reader = selectCommand.ExecuteReader();
 
         // Read results and put data into a List<Song>
-        List<Song> songs = new();
+        List<Song> songs = [];
         while (reader.Read())
         {
             Song mySong = new()
