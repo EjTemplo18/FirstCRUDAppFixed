@@ -4,14 +4,21 @@ namespace FirstCRUDApp;
 
 public static class SongDB
 {
+    private static SqlConnection GetConnection()
+    {
+        SqlConnection con = new()
+        {
+            ConnectionString = "Data Source=localhost;Initial Catalog=SongDb;Integrated Security=True;Trust Server Certificate=True;"
+        };
+
+        con.Open();
+        return con;
+    }
+
     public static List<Song> GetAllSongs()
     {
         // Get connection to database
-        SqlConnection con = new();
-        con.ConnectionString = "Data Source=localhost;Initial Catalog=SongDb;Integrated Security=True;Trust Server Certificate=True;";
-
-        // Open the connection to the database
-        con.Open();
+        SqlConnection con = GetConnection();
 
         // Prepare our SQL
         SqlCommand selectCommand = new();
@@ -52,7 +59,7 @@ public static class SongDB
         }
 
         // Close the connection to the database
-        con.Close();
+        //con.Close(); /// Not needed because of the using statement
 
         // Return the list of songs
         return songs;
@@ -65,11 +72,46 @@ public static class SongDB
 
     public static void UpdateSong(Song song)
     {
-        throw new NotImplementedException();
+        using SqlConnection con = GetConnection();
+
+        using SqlCommand updateCommand = new()
+        {
+            Connection = con,
+            CommandText = """
+                UPDATE Songs
+                SET Genre = @Genre
+                , Artists = @Artists
+                , SongTitle = @SongTitle
+                , Album = @Album
+                , NumberOfStreams = @NumberOfStreams
+                , SongFileLocation = @SongFileLocation
+                WHERE Id = @SongId
+                """
+        };
+
+        updateCommand.Parameters.AddWithValue("@SongId", song.Id);
+        updateCommand.Parameters.AddWithValue("@Genre", (object?)song.Genre ?? DBNull.Value);
+        updateCommand.Parameters.AddWithValue("@Artists", string.Join(", ", song.Artists));
+        updateCommand.Parameters.AddWithValue("@SongTitle", song.SongTitle);
+        updateCommand.Parameters.AddWithValue("@Album", song.Album);
+        updateCommand.Parameters.AddWithValue("@NumberOfStreams", checked((long)song.NumberOfStreams));
+        updateCommand.Parameters.AddWithValue("@SongFileLocation", song.SongFileLocation);
+
+        updateCommand.ExecuteNonQuery();
     }
 
     public static void DeleteSong(int songId)
     {
-        throw new NotImplementedException();
+        // Connection is disposed of automatically when the using block ends
+        using SqlConnection con = GetConnection();
+
+        using SqlCommand deleteCommand = new()
+        {
+            Connection = con,
+            CommandText = "DELETE FROM Songs WHERE Id = @SongId"
+        };
+
+        deleteCommand.Parameters.AddWithValue("@SongId", songId);
+        deleteCommand.ExecuteNonQuery();
     }
 }
